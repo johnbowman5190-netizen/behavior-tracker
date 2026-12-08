@@ -80,24 +80,30 @@
     </section>
 
     <section id="tab-folder" class="hidden space-y-3">
-      <div class="bg-white rounded-2xl border border-slate-200 p-3.5 flex items-center justify-between gap-2">
-        <div>
-          <h2 class="font-bold text-sm text-slate-900">Dismissal Folder Check</h2>
-          <p class="text-xs text-slate-500">Verify THINK sheets & Green Folder X marks</p>
+      <div class="bg-white rounded-2xl border border-slate-200 p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="font-bold text-sm text-slate-900">Dismissal Folder Check</h2>
+            <p class="text-xs text-slate-500">Verify THINK sheets & Green Folder X marks</p>
+          </div>
         </div>
-        <button onclick="copyFolderSummary()" class="bg-emerald-600 text-white text-xs font-bold px-3 py-2 rounded-xl shrink-0">Copy Summary</button>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="sendToGoogleSheet(this)" class="bg-emerald-600 text-white text-xs font-bold py-2.5 px-3 rounded-xl">Send to Sheet</button>
+          <button onclick="copyFolderSummary()" class="bg-slate-900 text-white text-xs font-bold py-2.5 px-3 rounded-xl">Copy Summary</button>
+        </div>
       </div>
       <div id="folder-check-list" class="space-y-3 pb-2"></div>
     </section>
 
     <section id="tab-history" class="hidden space-y-3">
       <div class="bg-white rounded-2xl border border-slate-200 p-3.5 space-y-3">
-        <div class="flex items-center justify-between">
-          <div>
-            <h2 class="font-bold text-base text-slate-900">Behavior History</h2>
-            <p class="text-xs text-slate-500">All recorded daily strikes</p>
-          </div>
-          <button onclick="exportCSV()" class="bg-slate-900 text-white text-xs font-bold px-3 py-2 rounded-xl">Export CSV</button>
+        <div>
+          <h2 class="font-bold text-base text-slate-900">Behavior History</h2>
+          <p class="text-xs text-slate-500">Sync all recorded strikes to your Google Sheet</p>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="sendToGoogleSheet(this)" class="bg-emerald-600 text-white text-xs font-bold py-2.5 px-3 rounded-xl">Send to Sheet</button>
+          <button onclick="exportCSV()" class="bg-slate-900 text-white text-xs font-bold py-2.5 px-3 rounded-xl">Export CSV</button>
         </div>
         <div class="grid grid-cols-2 gap-2">
           <select id="history-student-filter" onchange="renderHistory()" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium"></select>
@@ -131,6 +137,15 @@
           <button onclick="addTagFromSetup()" class="bg-slate-900 text-white font-bold text-sm px-4 py-2 rounded-xl">Add</button>
         </div>
         <div id="setup-tags-list" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-base text-slate-900">Google Sheet Connection</h2>
+          <span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">Connected</span>
+        </div>
+        <input id="setup-sheet-url" type="url" onchange="saveSheetUrl(this.value)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-600" />
+        <button onclick="sendToGoogleSheet(this)" class="w-full bg-emerald-600 text-white font-bold text-xs py-2.5 rounded-xl">Sync to Google Sheet Now</button>
       </div>
 
       <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
@@ -241,6 +256,7 @@
     } catch (e) {}
 
     const STORAGE_KEY = 'three_strikes_tracker_v1';
+    const DEFAULT_SHEET_URL = 'https://script.google.com/macros/s/AKfycbyr7BTGncUkoSmvsYbcc95tGRUgUrs_f46v_IO7Z0CrRA-zDMkdtyRGbYJ7p1rr-62q/exec';
     const getLocalDateKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
     const parseDateKey = (k) => { const [y,m,d] = k.split('-').map(Number); return new Date(y, m-1, d); };
     const esc = (s) => String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -248,12 +264,16 @@
     const defaultState = {
       students: [{id:'s1',name:'Liam M.'},{id:'s2',name:'Sophia R.'},{id:'s3',name:'Noah K.'}],
       tags: ['Off-task','Not following directions','Talking out','Hands/feet to self','Disrespectful','Unprepared'],
-      records: {}
+      records: {},
+      sheetUrl: DEFAULT_SHEET_URL
     };
 
     let state = (() => {
-      try { const p = JSON.parse(localStorage.getItem(STORAGE_KEY)); return p && p.students ? p : JSON.parse(JSON.stringify(defaultState)); }
-      catch (e) { return JSON.parse(JSON.stringify(defaultState)); }
+      try {
+        const p = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (p && p.students) { if (!p.sheetUrl) p.sheetUrl = DEFAULT_SHEET_URL; return p; }
+        return JSON.parse(JSON.stringify(defaultState));
+      } catch (e) { return JSON.parse(JSON.stringify(defaultState)); }
     })();
 
     let currentDate = getLocalDateKey(), activeTab = 'today', pendingLogId = null, activeDetailId = null;
@@ -266,7 +286,7 @@
 
     function showToast(msg) {
       const el = document.getElementById('toast'); el.textContent = msg; el.classList.remove('opacity-0');
-      clearTimeout(window._tt); window._tt = setTimeout(() => el.classList.add('opacity-0'), 2000);
+      clearTimeout(window._tt); window._tt = setTimeout(() => el.classList.add('opacity-0'), 2400);
     }
     function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
     function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
@@ -438,15 +458,44 @@
       }).join('') : `<div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-xs text-slate-500">No strike records match this filter.</div>`;
     }
 
-    function exportCSV() {
-      const rows = [['Date','Name','Strikes','Outcome','Details']];
+    function buildExportRows() {
+      const rows = [];
       Object.keys(state.records).sort().reverse().forEach(dk => {
         state.students.forEach(s => {
           const r = state.records[dk]?.[s.id]; if (!r || !r.strikes.length) return;
           const c = r.strikes.length;
-          rows.push([dk, s.name, c, c===1?'Warning':c===2?'THINK Sheet':'X on Green Folder', r.strikes.map(x=>`${x.reason} (${x.time})`).join('; ')]);
+          rows.push([
+            dk,
+            s.name,
+            c,
+            c === 1 ? 'Warning' : c === 2 ? 'THINK Sheet' : 'X on Green Folder',
+            r.strikes.map((x, i) => `Strike ${i+1}: ${x.reason} (${x.time})`).join('; '),
+            c >= 2 ? (r.thinkDone ? 'Yes' : 'No') : '-',
+            c === 3 ? (r.folderXDone ? 'Yes' : 'No') : '-'
+          ]);
         });
       });
+      return rows;
+    }
+
+    async function sendToGoogleSheet(btn) {
+      const url = (state.sheetUrl || DEFAULT_SHEET_URL).trim();
+      const rows = buildExportRows();
+      if (!rows.length) { showToast('Log at least 1 strike first'); return; }
+      const orig = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
+      try {
+        await fetch(url, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ rows }) });
+        showToast(`Sent ${rows.length} record(s) to Google Sheet!`);
+      } catch (e) {
+        showToast('Could not reach Google Sheet');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = orig; }
+      }
+    }
+
+    function exportCSV() {
+      const rows = [['Date','Name','Total Strikes','Outcome','Details','THINK Done','Folder X Marked'], ...buildExportRows()];
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n')], { type: 'text/csv' }));
       a.download = `behavior_tracker_${getLocalDateKey()}.csv`; a.click(); showToast('CSV downloaded');
@@ -455,15 +504,17 @@
     function renderSetup() {
       document.getElementById('setup-roster-list').innerHTML = state.students.map(s => `<div class="py-2.5 flex justify-between"><span class="text-sm font-semibold">${esc(s.name)}</span><button onclick="state.students=state.students.filter(x=>x.id!=='${s.id}');saveState();renderSetup()" class="text-xs font-bold text-rose-600">Remove</button></div>`).join('');
       document.getElementById('setup-tags-list').innerHTML = state.tags.map((t, i) => `<span class="inline-flex items-center gap-1 bg-slate-100 text-xs font-semibold px-3 py-1.5 rounded-full">${esc(t)}<button onclick="state.tags.splice(${i},1);saveState();renderSetup()" class="text-slate-400 font-bold">✕</button></span>`).join('');
+      document.getElementById('setup-sheet-url').value = state.sheetUrl || DEFAULT_SHEET_URL;
     }
 
+    function saveSheetUrl(v) { state.sheetUrl = v.trim() || DEFAULT_SHEET_URL; saveState(); showToast('Sheet link updated'); }
     function openAddStudentModal() { document.getElementById('modal-name-input').value = ''; openModal('modal-add-name'); }
     function saveSingleName() { const v = document.getElementById('modal-name-input').value.trim(); if (!v) return; state.students.push({ id: 's_'+Date.now(), name: v }); saveState(); closeModal('modal-add-name'); refresh(); showToast(`Added ${v}`); }
     function addStudentFromSetup() { const el = document.getElementById('setup-new-name'), v = el.value.trim(); if (!v) return; state.students.push({ id: 's_'+Date.now(), name: v }); el.value = ''; saveState(); renderSetup(); showToast(`Added ${v}`); }
     function saveBulkNames(rep) { const lines = document.getElementById('bulk-names-textarea').value.split('\n').map(x=>x.trim()).filter(Boolean); if (!lines.length) return; const arr = lines.map((name,i)=>({id:'s_'+Date.now()+'_'+i, name})); state.students = rep ? arr : [...state.students, ...arr]; saveState(); closeModal('modal-bulk-add'); refresh(); showToast(`Saved ${arr.length} names`); }
     function addTagFromSetup() { const el = document.getElementById('setup-new-tag'), v = el.value.trim(); if (!v) return; state.tags.push(v); el.value = ''; saveState(); renderSetup(); }
     function exportBackupJSON() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state)], { type: 'application/json' })); a.download = `3strikes_backup_${getLocalDateKey()}.json`; a.click(); }
-    function importBackupJSON(e) { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = ev => { try { const p = JSON.parse(ev.target.result); if (p && Array.isArray(p.students)) { state = p; saveState(); refresh(); showToast('Backup restored!'); } } catch (err) { showToast('Invalid file'); } }; r.readAsText(f); }
+    function importBackupJSON(e) { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = ev => { try { const p = JSON.parse(ev.target.result); if (p && Array.isArray(p.students)) { state = p; if (!state.sheetUrl) state.sheetUrl = DEFAULT_SHEET_URL; saveState(); refresh(); showToast('Backup restored!'); } } catch (err) { showToast('Invalid file'); } }; r.readAsText(f); }
 
     refresh();
   </script>
