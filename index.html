@@ -6,46 +6,466 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="3-Strikes" />
-  <meta name="theme-color" content="#f8fafc" />
   <title>3-Strikes Behavior Tracker</title>
   <link id="apple-touch-icon" rel="apple-touch-icon" href="" />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    * {
-      -webkit-tap-highlight-color: transparent;
-      box-sizing: border-box;
-    }
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background-color: #f4f6f8;
-      color: #0f172a;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+      background: #f4f6f8; color: #0f172a;
       padding-top: env(safe-area-inset-top);
       padding-bottom: calc(84px + env(safe-area-inset-bottom));
-      overscroll-behavior-y: none;
     }
-    .bottom-nav {
-      padding-bottom: calc(10px + env(safe-area-inset-bottom));
-    }
-    .modal-sheet {
-      padding-bottom: calc(20px + env(safe-area-inset-bottom));
-    }
-    input, textarea, select {
-      font-size: 16px !important;
-    }
+    .bottom-nav { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+    .modal-sheet { padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+    input, textarea, select { font-size: 16px !important; }
   </style>
 </head>
-<body class="min-h-screen antialiased selection:bg-emerald-100">
+<body class="min-h-screen antialiased">
 
-  <!-- Top App Header -->
-  <header class="sticky top-0 z-30 bg-[#f4f6f8]/95 backdrop-blur-md border-b border-slate-200/80 px-4 py-3">
+  <header class="sticky top-0 z-30 bg-[#f4f6f8]/95 backdrop-blur border-b border-slate-200 px-4 py-3">
     <div class="max-w-lg mx-auto flex items-center justify-between gap-2">
-      <div class="flex items-center gap-3 min-w-0">
-        <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white font-extrabold text-base flex items-center justify-center shadow-sm shrink-0">
-          3S
-        </div>
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white font-extrabold flex items-center justify-center shrink-0">3S</div>
         <div class="min-w-0">
-          <h1 class="text-lg font-bold leading-tight text-slate-900 truncate">3-Strikes Tracker</h1>
-          <p class="text-[11px] font-medium text-slate-500 truncate">Green • Warning • THINK • Folder X</p>
+          <h1 class="text-base font-bold text-slate-900 truncate">3-Strikes Tracker</h1>
+          <p class="text-[11px] text-slate-500 truncate">Green • Warning • THINK • Folder X</p>
         </div>
       </div>
-      <div class="flex items-
+      <div class="flex items-center gap-1.5 shrink-0">
+        <span class="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-semibold">● Saved</span>
+        <button onclick="openModal('modal-help')" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-700 text-[11px] font-semibold">iPhone App</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-lg mx-auto px-4 pt-3">
+    <div id="date-bar" class="bg-white rounded-2xl border border-slate-200 p-1.5 mb-3 flex items-center justify-between">
+      <button onclick="changeDate(-1)" class="w-10 h-10 rounded-xl flex items-center justify-center text-slate-600 font-bold">‹</button>
+      <label class="relative flex items-center gap-2 cursor-pointer px-3 py-1.5">
+        <span id="date-display" class="font-bold text-sm text-slate-900">Today</span>
+        <span id="today-badge" class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">TODAY</span>
+        <input type="date" id="date-picker" onchange="setExactDate(this.value)" class="absolute inset-0 opacity-0 w-full h-full" />
+      </label>
+      <button onclick="changeDate(1)" class="w-10 h-10 rounded-xl flex items-center justify-center text-slate-600 font-bold">›</button>
+    </div>
+
+    <section id="tab-today" class="space-y-3">
+      <div class="grid grid-cols-4 gap-2 text-center">
+        <div class="bg-white rounded-2xl border border-slate-200 p-2.5">
+          <div id="count-green" class="text-xl font-extrabold text-emerald-600">0</div>
+          <div class="text-[11px] font-semibold text-slate-500">Green</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-2.5">
+          <div id="count-warning" class="text-xl font-extrabold text-amber-500">0</div>
+          <div class="text-[11px] font-semibold text-slate-500">Warning</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-2.5">
+          <div id="count-think" class="text-xl font-extrabold text-orange-600">0</div>
+          <div class="text-[11px] font-semibold text-slate-500">THINK</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-2.5">
+          <div id="count-folder" class="text-xl font-extrabold text-rose-600">0</div>
+          <div class="text-[11px] font-semibold text-slate-500">Folder X</div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <input id="search-input" type="text" oninput="renderToday()" placeholder="Filter names..." class="flex-1 bg-white border border-slate-200 rounded-full px-4 py-2.5 text-sm focus:outline-none" />
+        <button onclick="openAddStudentModal()" class="bg-slate-900 text-white font-semibold text-sm px-4 py-2.5 rounded-full shrink-0">+ Add Name</button>
+      </div>
+
+      <div id="roster-list" class="space-y-2.5 pb-2"></div>
+    </section>
+
+    <section id="tab-folder" class="hidden space-y-3">
+      <div class="bg-white rounded-2xl border border-slate-200 p-3.5 flex items-center justify-between gap-2">
+        <div>
+          <h2 class="font-bold text-sm text-slate-900">Dismissal Folder Check</h2>
+          <p class="text-xs text-slate-500">Verify THINK sheets & Green Folder X marks</p>
+        </div>
+        <button onclick="copyFolderSummary()" class="bg-emerald-600 text-white text-xs font-bold px-3 py-2 rounded-xl shrink-0">Copy Summary</button>
+      </div>
+      <div id="folder-check-list" class="space-y-3 pb-2"></div>
+    </section>
+
+    <section id="tab-history" class="hidden space-y-3">
+      <div class="bg-white rounded-2xl border border-slate-200 p-3.5 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="font-bold text-base text-slate-900">Behavior History</h2>
+            <p class="text-xs text-slate-500">All recorded daily strikes</p>
+          </div>
+          <button onclick="exportCSV()" class="bg-slate-900 text-white text-xs font-bold px-3 py-2 rounded-xl">Export CSV</button>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <select id="history-student-filter" onchange="renderHistory()" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium"></select>
+          <select id="history-level-filter" onchange="renderHistory()" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium">
+            <option value="1">All Strikes (1-3)</option>
+            <option value="2">THINK & Folder X</option>
+            <option value="3">Folder X Only</option>
+          </select>
+        </div>
+      </div>
+      <div id="history-list" class="space-y-2.5 pb-2"></div>
+    </section>
+
+    <section id="tab-setup" class="hidden space-y-3">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-base text-slate-900">Names / Roster</h2>
+          <button onclick="openModal('modal-bulk-add')" class="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl">+ Paste List</button>
+        </div>
+        <div class="flex gap-2">
+          <input id="setup-new-name" type="text" placeholder="Enter a name..." onkeydown="if(event.key==='Enter') addStudentFromSetup()" class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm" />
+          <button onclick="addStudentFromSetup()" class="bg-emerald-600 text-white font-bold text-sm px-4 py-2.5 rounded-xl">Add</button>
+        </div>
+        <div id="setup-roster-list" class="divide-y divide-slate-100 max-h-60 overflow-y-auto"></div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+        <h2 class="font-bold text-base text-slate-900">Quick Behavior Reasons</h2>
+        <div class="flex gap-2">
+          <input id="setup-new-tag" type="text" placeholder="Add reason..." onkeydown="if(event.key==='Enter') addTagFromSetup()" class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+          <button onclick="addTagFromSetup()" class="bg-slate-900 text-white font-bold text-sm px-4 py-2 rounded-xl">Add</button>
+        </div>
+        <div id="setup-tags-list" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
+        <h2 class="font-bold text-base text-slate-900">Backup & Restore</h2>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="exportBackupJSON()" class="bg-slate-100 font-semibold text-xs py-2.5 rounded-xl">Download Backup</button>
+          <label class="bg-slate-100 font-semibold text-xs py-2.5 rounded-xl text-center cursor-pointer">
+            Restore Backup<input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 px-2 pt-2">
+    <div class="max-w-lg mx-auto grid grid-cols-4 gap-1 text-center">
+      <button onclick="switchTab('today')" id="nav-today" class="py-1 text-emerald-600 font-bold text-xs">Today</button>
+      <button onclick="switchTab('folder')" id="nav-folder" class="py-1 text-slate-400 font-semibold text-xs">Folder Check</button>
+      <button onclick="switchTab('history')" id="nav-history" class="py-1 text-slate-400 font-semibold text-xs">History</button>
+      <button onclick="switchTab('setup')" id="nav-setup" class="py-1 text-slate-400 font-semibold text-xs">Setup</button>
+    </div>
+  </nav>
+
+  <div id="modal-log-strike" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-end sm:items-center justify-center">
+    <div class="modal-sheet bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 space-y-4">
+      <div class="flex items-start justify-between">
+        <div>
+          <span id="log-strike-badge" class="inline-block px-2.5 py-1 rounded-full text-xs font-extrabold uppercase mb-1">Strike 1</span>
+          <h3 id="log-strike-title" class="text-lg font-extrabold text-slate-900">Name</h3>
+          <p id="log-strike-desc" class="text-xs text-slate-500">Details</p>
+        </div>
+        <button onclick="closeModal('modal-log-strike')" class="w-8 h-8 rounded-full bg-slate-100 font-bold">✕</button>
+      </div>
+      <button id="quick-log-btn" onclick="confirmStrike('')" class="w-full py-3 rounded-2xl font-bold text-sm text-white">Quick Log</button>
+      <div>
+        <div class="text-xs font-bold text-slate-500 uppercase mb-2">Or Tap a Reason</div>
+        <div id="log-reason-tags" class="flex flex-wrap gap-1.5"></div>
+      </div>
+      <div class="flex gap-2">
+        <input id="log-custom-note" type="text" placeholder="Optional note..." class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm" />
+        <button onclick="confirmStrike(document.getElementById('log-custom-note').value)" class="bg-slate-900 text-white font-bold text-sm px-4 py-2.5 rounded-xl">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-details" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-end sm:items-center justify-center">
+    <div class="modal-sheet bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[85vh] overflow-y-auto">
+      <div class="flex items-start justify-between">
+        <div>
+          <h3 id="detail-student-name" class="text-xl font-extrabold text-slate-900">Name</h3>
+          <p id="detail-student-status" class="text-xs font-semibold text-slate-500">Status</p>
+        </div>
+        <button onclick="closeModal('modal-details')" class="w-8 h-8 rounded-full bg-slate-100 font-bold">✕</button>
+      </div>
+      <div id="detail-strikes-list" class="space-y-2"></div>
+      <div id="detail-think-box" class="hidden bg-orange-50 border border-orange-200 rounded-2xl p-3.5 space-y-2">
+        <div class="font-bold text-sm text-orange-900">THINK Sheet Checklist (Strike 2)</div>
+        <label class="flex items-center gap-2 text-xs font-medium text-orange-900"><input type="checkbox" id="chk-think-given" onchange="toggleChecklist('thinkGiven', this.checked)" class="w-4 h-4" /> THINK sheet handed out</label>
+        <label class="flex items-center gap-2 text-xs font-medium text-orange-900"><input type="checkbox" id="chk-think-done" onchange="toggleChecklist('thinkDone', this.checked)" class="w-4 h-4" /> Reflection completed</label>
+      </div>
+      <div id="detail-folder-box" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-3.5 space-y-2">
+        <div class="font-bold text-sm text-rose-900">Green Folder Report (Strike 3)</div>
+        <label class="flex items-center gap-2 text-xs font-medium text-rose-900"><input type="checkbox" id="chk-folder-x" onchange="toggleChecklist('folderXDone', this.checked)" class="w-4 h-4" /> Marked "X" on Green Folder</label>
+      </div>
+      <div id="detail-add-strike-wrap"><button id="detail-add-strike-btn" class="w-full py-3 rounded-2xl font-bold text-sm text-white">+ Add Next Strike</button></div>
+    </div>
+  </div>
+
+  <div id="modal-add-name" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-5 space-y-4">
+      <div class="flex items-center justify-between"><h3 class="text-lg font-extrabold">Add Name</h3><button onclick="closeModal('modal-add-name')" class="w-8 h-8 rounded-full bg-slate-100 font-bold">✕</button></div>
+      <input id="modal-name-input" type="text" placeholder="Enter name..." onkeydown="if(event.key==='Enter') saveSingleName()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-3 text-sm" />
+      <button onclick="saveSingleName()" class="w-full bg-emerald-600 text-white font-bold text-sm py-3 rounded-xl">Add to Tracker</button>
+    </div>
+  </div>
+
+  <div id="modal-bulk-add" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-5 space-y-3">
+      <div class="flex items-center justify-between"><h3 class="text-lg font-extrabold">Paste Names</h3><button onclick="closeModal('modal-bulk-add')" class="w-8 h-8 rounded-full bg-slate-100 font-bold">✕</button></div>
+      <textarea id="bulk-names-textarea" rows="5" placeholder="One name per line..." class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm"></textarea>
+      <div class="flex gap-2">
+        <button onclick="saveBulkNames(false)" class="flex-1 bg-emerald-600 text-white font-bold text-xs py-3 rounded-xl">Add</button>
+        <button onclick="saveBulkNames(true)" class="flex-1 bg-slate-900 text-white font-bold text-xs py-3 rounded-xl">Replace All</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-help" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-5 space-y-3">
+      <div class="flex items-center justify-between"><h3 class="text-lg font-extrabold">Install on iPhone</h3><button onclick="closeModal('modal-help')" class="w-8 h-8 rounded-full bg-slate-100 font-bold">✕</button></div>
+      <ol class="text-xs text-slate-600 space-y-2 list-decimal pl-4">
+        <li>Open this link in <strong>Safari</strong> on your iPhone.</li>
+        <li>Tap the <strong>Share</strong> icon (square with upward arrow).</li>
+        <li>Tap <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>.</li>
+      </ol>
+      <button onclick="closeModal('modal-help')" class="w-full bg-slate-900 text-white font-bold text-sm py-2.5 rounded-xl">Got It</button>
+    </div>
+  </div>
+
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-bold px-4 py-2 rounded-full opacity-0 pointer-events-none transition-opacity"></div>
+
+  <script>
+    try {
+      const c = document.createElement('canvas'); c.width = 180; c.height = 180;
+      const x = c.getContext('2d'); x.fillStyle = '#059669'; x.fillRect(0,0,180,180);
+      x.fillStyle = '#fff'; x.font = 'bold 76px -apple-system, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('3S',90,94);
+      document.getElementById('apple-touch-icon').href = c.toDataURL('image/png');
+    } catch (e) {}
+
+    const STORAGE_KEY = 'three_strikes_tracker_v1';
+    const getLocalDateKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    const parseDateKey = (k) => { const [y,m,d] = k.split('-').map(Number); return new Date(y, m-1, d); };
+    const esc = (s) => String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+
+    const defaultState = {
+      students: [{id:'s1',name:'Liam M.'},{id:'s2',name:'Sophia R.'},{id:'s3',name:'Noah K.'}],
+      tags: ['Off-task','Not following directions','Talking out','Hands/feet to self','Disrespectful','Unprepared'],
+      records: {}
+    };
+
+    let state = (() => {
+      try { const p = JSON.parse(localStorage.getItem(STORAGE_KEY)); return p && p.students ? p : JSON.parse(JSON.stringify(defaultState)); }
+      catch (e) { return JSON.parse(JSON.stringify(defaultState)); }
+    })();
+
+    let currentDate = getLocalDateKey(), activeTab = 'today', pendingLogId = null, activeDetailId = null;
+    const saveState = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    const getRec = (dk, sid) => {
+      if (!state.records[dk]) state.records[dk] = {};
+      if (!state.records[dk][sid]) state.records[dk][sid] = { strikes: [], thinkGiven: false, thinkDone: false, folderXDone: false };
+      return state.records[dk][sid];
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById('toast'); el.textContent = msg; el.classList.remove('opacity-0');
+      clearTimeout(window._tt); window._tt = setTimeout(() => el.classList.add('opacity-0'), 2000);
+    }
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function updateDateHeader() {
+      const d = parseDateKey(currentDate);
+      document.getElementById('date-display').textContent = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+      document.getElementById('date-picker').value = currentDate;
+      document.getElementById('today-badge').classList.toggle('hidden', currentDate !== getLocalDateKey());
+    }
+    function changeDate(delta) { const d = parseDateKey(currentDate); d.setDate(d.getDate() + delta); currentDate = getLocalDateKey(d); refresh(); }
+    function setExactDate(v) { if (v) { currentDate = v; refresh(); } }
+
+    function switchTab(t) {
+      activeTab = t;
+      ['today','folder','history','setup'].forEach(x => {
+        document.getElementById(`tab-${x}`).classList.toggle('hidden', x !== t);
+        const nav = document.getElementById(`nav-${x}`);
+        nav.className = x === t ? 'py-1 text-emerald-600 font-bold text-xs' : 'py-1 text-slate-400 font-semibold text-xs';
+      });
+      document.getElementById('date-bar').classList.toggle('hidden', t === 'history' || t === 'setup');
+      refresh();
+    }
+
+    function refresh() {
+      updateDateHeader();
+      if (activeTab === 'today') renderToday();
+      if (activeTab === 'folder') renderFolderCheck();
+      if (activeTab === 'history') renderHistory();
+      if (activeTab === 'setup') renderSetup();
+    }
+
+    function getMeta(c) {
+      if (c === 0) return { badge: 'Green / Clear', bc: 'bg-emerald-100 text-emerald-700', br: 'border-l-emerald-500', btn: '+ Strike 1', btnc: 'bg-amber-500 text-white' };
+      if (c === 1) return { badge: 'Strike 1: Warning', bc: 'bg-amber-100 text-amber-800', br: 'border-l-amber-500', btn: '+ Strike 2', btnc: 'bg-orange-500 text-white' };
+      if (c === 2) return { badge: 'Strike 2: THINK Sheet', bc: 'bg-orange-100 text-orange-800', br: 'border-l-orange-500', btn: '+ Strike 3', btnc: 'bg-rose-600 text-white' };
+      return { badge: 'Strike 3: Folder X', bc: 'bg-rose-100 text-rose-800', br: 'border-l-rose-600', btn: '3/3 Max', btnc: 'bg-rose-50 border border-rose-200 text-rose-700' };
+    }
+
+    function renderToday() {
+      const q = (document.getElementById('search-input').value || '').toLowerCase();
+      let g = 0, w = 0, th = 0, f = 0;
+      state.students.forEach(s => {
+        const l = getRec(currentDate, s.id).strikes.length;
+        if (l === 0) g++; else if (l === 1) w++; else if (l === 2) th++; else f++;
+      });
+      document.getElementById('count-green').textContent = g;
+      document.getElementById('count-warning').textContent = w;
+      document.getElementById('count-think').textContent = th;
+      document.getElementById('count-folder').textContent = f;
+
+      const filtered = state.students.filter(s => s.name.toLowerCase().includes(q));
+      document.getElementById('roster-list').innerHTML = filtered.length ? filtered.map(s => {
+        const rec = getRec(currentDate, s.id), c = rec.strikes.length, m = getMeta(c);
+        const sub = c ? `${rec.strikes[c-1].reason} • ${rec.strikes[c-1].time}` : 'Clear standing • No strikes today';
+        const dots = [1,2,3].map(n => `<span class="w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center ${n<=c ? (n===1?'bg-amber-500 text-white':n===2?'bg-orange-500 text-white':'bg-rose-600 text-white') : 'bg-slate-100 text-slate-400'}">${n}</span>`).join('');
+        return `<div onclick="openDetailModal('${s.id}')" class="bg-white rounded-2xl border border-slate-200 border-l-4 ${m.br} p-3.5 flex items-center justify-between gap-3 cursor-pointer">
+          <div class="min-w-0 space-y-1">
+            <div class="flex items-center gap-2 flex-wrap"><span class="font-extrabold text-base truncate">${esc(s.name)}</span><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${m.bc}">${m.badge}</span></div>
+            <div class="flex gap-1.5">${dots}</div>
+            <p class="text-xs text-slate-500 truncate">${esc(sub)}</p>
+          </div>
+          <button onclick="event.stopPropagation(); ${c<3?`openLogModal('${s.id}')`:`openDetailModal('${s.id}')`}" class="${m.btnc} font-bold text-xs px-3.5 py-2.5 rounded-full shrink-0">${m.btn}</button>
+        </div>`;
+      }).join('') : `<div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-sm text-slate-500">No names found. Tap <strong>+ Add Name</strong>.</div>`;
+    }
+
+    function openLogModal(sid) {
+      const s = state.students.find(x => x.id === sid), rec = getRec(currentDate, sid);
+      if (!s || rec.strikes.length >= 3) return;
+      pendingLogId = sid; const lvl = rec.strikes.length + 1;
+      const cfg = {
+        1: { b: 'Strike 1 • Warning', bc: 'bg-amber-100 text-amber-800', d: 'First strike: Verbal / visual warning', bt: 'bg-amber-500' },
+        2: { b: 'Strike 2 • THINK Sheet', bc: 'bg-orange-100 text-orange-800', d: 'Second strike: Complete a THINK reflection sheet', bt: 'bg-orange-500' },
+        3: { b: 'Strike 3 • X on Green Folder', bc: 'bg-rose-100 text-rose-800', d: 'Third strike: Mark X on Green Folder report', bt: 'bg-rose-600' }
+      }[lvl];
+      const badge = document.getElementById('log-strike-badge'); badge.textContent = cfg.b;
+      badge.className = `inline-block px-2.5 py-1 rounded-full text-xs font-extrabold uppercase mb-1 ${cfg.bc}`;
+      document.getElementById('log-strike-title').textContent = s.name;
+      document.getElementById('log-strike-desc').textContent = cfg.d;
+      const qbtn = document.getElementById('quick-log-btn');
+      qbtn.className = `w-full py-3 rounded-2xl font-bold text-sm text-white ${cfg.bt}`;
+      qbtn.textContent = `1-Tap Log Strike ${lvl} (No Note)`;
+      document.getElementById('log-custom-note').value = '';
+      document.getElementById('log-reason-tags').innerHTML = state.tags.map(t => `<button data-tag="${esc(t)}" onclick="confirmStrike(this.dataset.tag)" class="px-3 py-1.5 rounded-full bg-slate-100 text-xs font-semibold">${esc(t)}</button>`).join('');
+      openModal('modal-log-strike');
+    }
+
+    function confirmStrike(reason) {
+      if (!pendingLogId) return;
+      const rec = getRec(currentDate, pendingLogId); if (rec.strikes.length >= 3) return;
+      const lvl = rec.strikes.length + 1;
+      rec.strikes.push({ level: lvl, reason: (reason || '').trim() || `Strike ${lvl}`, time: new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) });
+      saveState(); closeModal('modal-log-strike'); refresh();
+      showToast(lvl === 1 ? 'Warning logged!' : lvl === 2 ? 'THINK Sheet logged!' : 'Folder X logged!');
+    }
+
+    function openDetailModal(sid) {
+      const s = state.students.find(x => x.id === sid); if (!s) return;
+      activeDetailId = sid; const rec = getRec(currentDate, sid), c = rec.strikes.length, m = getMeta(c);
+      document.getElementById('detail-student-name').textContent = s.name;
+      document.getElementById('detail-student-status').textContent = `${m.badge} (${c}/3 strikes)`;
+      const names = { 1: 'Strike 1: Warning', 2: 'Strike 2: THINK Sheet', 3: 'Strike 3: X on Green Folder' };
+      document.getElementById('detail-strikes-list').innerHTML = c ? rec.strikes.map((st, i) => `
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-2">
+          <div><div class="text-xs font-extrabold">${names[i+1]}</div><div class="text-xs text-slate-600">${esc(st.reason)} • ${st.time}</div></div>
+          <button onclick="removeStrike(${i})" class="text-xs font-bold text-rose-600 bg-rose-50 px-2.5 py-1 rounded-lg">Undo</button>
+        </div>`).join('') : `<div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-800">No strikes recorded for this day.</div>`;
+      document.getElementById('detail-think-box').classList.toggle('hidden', c < 2);
+      document.getElementById('detail-folder-box').classList.toggle('hidden', c < 3);
+      document.getElementById('chk-think-given').checked = !!rec.thinkGiven;
+      document.getElementById('chk-think-done').checked = !!rec.thinkDone;
+      document.getElementById('chk-folder-x').checked = !!rec.folderXDone;
+      const wrap = document.getElementById('detail-add-strike-wrap'), btn = document.getElementById('detail-add-strike-btn');
+      wrap.classList.toggle('hidden', c >= 3);
+      if (c < 3) { btn.className = `w-full py-3 rounded-2xl font-bold text-sm text-white ${m.btnc}`; btn.textContent = m.btn; btn.onclick = () => { closeModal('modal-details'); openLogModal(sid); }; }
+      openModal('modal-details');
+    }
+
+    function removeStrike(i) { const r = getRec(currentDate, activeDetailId); r.strikes.splice(i, 1); saveState(); openDetailModal(activeDetailId); refresh(); showToast('Strike removed'); }
+    function toggleChecklist(f, v) { getRec(currentDate, activeDetailId)[f] = v; saveState(); refresh(); }
+
+    function renderFolderCheck() {
+      const grp = { 3: [], 2: [], 1: [], 0: [] };
+      state.students.forEach(s => { const rec = getRec(currentDate, s.id); grp[rec.strikes.length].push({ s, rec }); });
+      document.getElementById('folder-check-list').innerHTML = `
+        <div class="bg-white rounded-2xl border border-rose-200 overflow-hidden">
+          <div class="bg-rose-50 px-4 py-2 font-extrabold text-xs text-rose-800 flex justify-between"><span>Needs X on Green Folder (3)</span><span>${grp[3].length}</span></div>
+          <div class="divide-y divide-slate-100">${grp[3].length ? grp[3].map(({s,rec}) => `<label class="p-3.5 flex items-center justify-between"><div><div class="font-bold text-sm">${esc(s.name)}</div><div class="text-xs text-slate-500">${rec.strikes.map(x=>esc(x.reason)).join(' → ')}</div></div><input type="checkbox" ${rec.folderXDone?'checked':''} onchange="getRec(currentDate,'${s.id}').folderXDone=this.checked;saveState();renderFolderCheck()" class="w-5 h-5" /></label>`).join('') : '<div class="p-3 text-xs text-slate-400">None today</div>'}</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-orange-200 overflow-hidden">
+          <div class="bg-orange-50 px-4 py-2 font-extrabold text-xs text-orange-800 flex justify-between"><span>Needs THINK Sheet (2)</span><span>${grp[2].length}</span></div>
+          <div class="divide-y divide-slate-100">${grp[2].length ? grp[2].map(({s,rec}) => `<label class="p-3.5 flex items-center justify-between"><div><div class="font-bold text-sm">${esc(s.name)}</div><div class="text-xs text-slate-500">${rec.strikes.map(x=>esc(x.reason)).join(' → ')}</div></div><input type="checkbox" ${rec.thinkDone?'checked':''} onchange="getRec(currentDate,'${s.id}').thinkDone=this.checked;saveState();renderFolderCheck()" class="w-5 h-5" /></label>`).join('') : '<div class="p-3 text-xs text-slate-400">None today</div>'}</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-amber-200 p-3.5 text-xs"><div class="font-extrabold text-amber-800 mb-2">Warnings Only (${grp[1].length})</div>${grp[1].map(({s})=>`<span class="inline-block bg-amber-100 text-amber-900 font-bold px-2.5 py-1 rounded-full mr-1 mb-1">${esc(s.name)}</span>`).join('') || '<span class="text-slate-400">None today</span>'}</div>
+        <div class="bg-white rounded-2xl border border-emerald-200 p-3.5 text-xs"><div class="font-extrabold text-emerald-800 mb-2">Green / Clear (${grp[0].length})</div>${grp[0].map(({s})=>`<span class="inline-block bg-emerald-50 text-emerald-800 font-semibold px-2.5 py-1 rounded-full mr-1 mb-1">${esc(s.name)}</span>`).join('') || '<span class="text-slate-400">None today</span>'}</div>`;
+    }
+
+    function copyFolderSummary() {
+      const lines = [`3-Strikes Report (${currentDate})`, ''];
+      [3,2,1].forEach(lvl => {
+        const label = lvl===3?'X on Green Folder':lvl===2?'THINK Sheet':'Warning';
+        const list = state.students.filter(s => getRec(currentDate, s.id).strikes.length === lvl).map(s => `• ${s.name}`);
+        lines.push(`${label} (${list.length}):`, list.length ? list.join('\n') : '• None', '');
+      });
+      navigator.clipboard.writeText(lines.join('\n')).then(() => showToast('Summary copied!'));
+    }
+
+    function renderHistory() {
+      const sel = document.getElementById('history-student-filter'), cur = sel.value;
+      sel.innerHTML = `<option value="ALL">All Names</option>` + state.students.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('');
+      if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
+      const minLvl = Number(document.getElementById('history-level-filter').value || 1), rows = [];
+      Object.keys(state.records).sort().reverse().forEach(dk => {
+        Object.keys(state.records[dk]).forEach(sid => {
+          if (sel.value !== 'ALL' && sid !== sel.value) return;
+          const rec = state.records[dk][sid]; if (!rec || rec.strikes.length < minLvl) return;
+          const st = state.students.find(x => x.id === sid);
+          rows.push({ dk, name: st ? st.name : 'Removed Name', rec });
+        });
+      });
+      document.getElementById('history-list').innerHTML = rows.length ? rows.map(r => {
+        const m = getMeta(r.rec.strikes.length);
+        return `<div class="bg-white rounded-2xl border border-slate-200 border-l-4 ${m.br} p-3.5 space-y-1">
+          <div class="flex justify-between"><span class="font-extrabold text-sm">${esc(r.name)}</span><span class="text-xs text-slate-400">${r.dk}</span></div>
+          <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-bold ${m.bc}">${m.badge}</span>
+          <div class="text-xs text-slate-600 pt-1">${r.rec.strikes.map((x,i)=>`<div><strong>Strike ${i+1}:</strong> ${esc(x.reason)} (${x.time})</div>`).join('')}</div>
+        </div>`;
+      }).join('') : `<div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-xs text-slate-500">No strike records match this filter.</div>`;
+    }
+
+    function exportCSV() {
+      const rows = [['Date','Name','Strikes','Outcome','Details']];
+      Object.keys(state.records).sort().reverse().forEach(dk => {
+        state.students.forEach(s => {
+          const r = state.records[dk]?.[s.id]; if (!r || !r.strikes.length) return;
+          const c = r.strikes.length;
+          rows.push([dk, s.name, c, c===1?'Warning':c===2?'THINK Sheet':'X on Green Folder', r.strikes.map(x=>`${x.reason} (${x.time})`).join('; ')]);
+        });
+      });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n')], { type: 'text/csv' }));
+      a.download = `behavior_tracker_${getLocalDateKey()}.csv`; a.click(); showToast('CSV downloaded');
+    }
+
+    function renderSetup() {
+      document.getElementById('setup-roster-list').innerHTML = state.students.map(s => `<div class="py-2.5 flex justify-between"><span class="text-sm font-semibold">${esc(s.name)}</span><button onclick="state.students=state.students.filter(x=>x.id!=='${s.id}');saveState();renderSetup()" class="text-xs font-bold text-rose-600">Remove</button></div>`).join('');
+      document.getElementById('setup-tags-list').innerHTML = state.tags.map((t, i) => `<span class="inline-flex items-center gap-1 bg-slate-100 text-xs font-semibold px-3 py-1.5 rounded-full">${esc(t)}<button onclick="state.tags.splice(${i},1);saveState();renderSetup()" class="text-slate-400 font-bold">✕</button></span>`).join('');
+    }
+
+    function openAddStudentModal() { document.getElementById('modal-name-input').value = ''; openModal('modal-add-name'); }
+    function saveSingleName() { const v = document.getElementById('modal-name-input').value.trim(); if (!v) return; state.students.push({ id: 's_'+Date.now(), name: v }); saveState(); closeModal('modal-add-name'); refresh(); showToast(`Added ${v}`); }
+    function addStudentFromSetup() { const el = document.getElementById('setup-new-name'), v = el.value.trim(); if (!v) return; state.students.push({ id: 's_'+Date.now(), name: v }); el.value = ''; saveState(); renderSetup(); showToast(`Added ${v}`); }
+    function saveBulkNames(rep) { const lines = document.getElementById('bulk-names-textarea').value.split('\n').map(x=>x.trim()).filter(Boolean); if (!lines.length) return; const arr = lines.map((name,i)=>({id:'s_'+Date.now()+'_'+i, name})); state.students = rep ? arr : [...state.students, ...arr]; saveState(); closeModal('modal-bulk-add'); refresh(); showToast(`Saved ${arr.length} names`); }
+    function addTagFromSetup() { const el = document.getElementById('setup-new-tag'), v = el.value.trim(); if (!v) return; state.tags.push(v); el.value = ''; saveState(); renderSetup(); }
+    function exportBackupJSON() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state)], { type: 'application/json' })); a.download = `3strikes_backup_${getLocalDateKey()}.json`; a.click(); }
+    function importBackupJSON(e) { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = ev => { try { const p = JSON.parse(ev.target.result); if (p && Array.isArray(p.students)) { state = p; saveState(); refresh(); showToast('Backup restored!'); } } catch (err) { showToast('Invalid file'); } }; r.readAsText(f); }
+
+    refresh();
+  </script>
+</body>
+</html>
